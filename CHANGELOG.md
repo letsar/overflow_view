@@ -1,6 +1,9 @@
-## Unreleased
+## 0.8.0
 ### Added
-* `maxCount` property, which can be used to force the overflow indicator to appear once a number of items is reached, even if sufficient space remains for more.
+* `maxCount` property, which can be used to force the overflow indicator to appear once a number of items is reached, even if sufficient space remains for more (https://github.com/letsar/overflow_view/pull/15).
+
+### Changed
+* New README, and a smaller package: the images are no longer published with it.
 
 ## 0.7.0
 ### Added
