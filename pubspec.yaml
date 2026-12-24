@@ -2,6 +2,19 @@ name: overflow_view
 description: A widget displaying children in a line with an overflow indicator at the end if there is not enough space.
 version: 0.7.0
 homepage: https://github.com/letsar/overflow_view
+repository: https://github.com/letsar/overflow_view
+issue_tracker: https://github.com/letsar/overflow_view/issues
+funding:
+  - https://github.com/sponsors/letsar
+  - https://www.buymeacoffee.com/romainrastel
+topics:
+  - overflow
+  - layout
+  - avatar
+  - widget
+screenshots:
+  - description: Avatars and tags replaced by a counter when space runs out.
+    path: screenshots/cover.png
 
 environment:
   sdk: ">=2.17.0 <4.0.0"
