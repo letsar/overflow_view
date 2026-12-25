@@ -22,6 +22,11 @@ typedef OverflowIndicatorBuilder = Widget Function(
 /// The children can also be displayed in several runs, like in a [Wrap], by
 /// setting `maxRuns`. In that case, the indicator is at the end of the last
 /// run.
+///
+/// It can be used inside an [IntrinsicHeight] or an [IntrinsicWidth]. With
+/// [OverflowView.flexible], the size of the indicator is ignored there, because
+/// it is only known once the indicator is built: if the indicator is larger
+/// than the children, give the [OverflowView] a size instead.
 class OverflowView extends MultiChildRenderObjectWidget {
   /// Creates an [OverflowView].
   ///

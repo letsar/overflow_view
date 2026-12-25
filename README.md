@@ -89,6 +89,24 @@ The items keep their order from left to right, and the indicator is on the left.
 
 The `Align` lets the `OverflowView` be as wide as its children. If it is forced to be wider, they are aligned to its right edge.
 
+### Next to something as tall as it
+
+An `OverflowView` works inside an `IntrinsicHeight`, to stretch a divider for example:
+
+```dart
+IntrinsicHeight(
+  child: Row(
+    children: [
+      Expanded(child: OverflowView(children: avatars, builder: buildCounter)),
+      const VerticalDivider(),
+      const Text('Team'),
+    ],
+  ),
+)
+```
+
+With `OverflowView.flexible`, the size of the indicator is not taken into account there. If it is larger than the children, give the `OverflowView` a size instead.
+
 ## Parameters
 
 | Parameter | Default | What it does |
@@ -106,7 +124,7 @@ See the [API reference][api] and the [example app][example] for more.
 
 I'm [Romain](https://github.com/letsar), and I maintain this package in my free time. If it saves time for you or your company, you can [sponsor me on GitHub][sponsor] or [buy me a coffee][coffee]. It gives me more time to answer issues, review pull requests and keep up with new Flutter versions.
 
-You may also like my other packages: [flutter_slidable](https://pub.dev/packages/flutter_slidable) (swipe actions for list items), [flutter_staggered_grid_view](https://pub.dev/packages/flutter_staggered_grid_view) (masonry, quilted and other grids), [flutter_sticky_header](https://pub.dev/packages/flutter_sticky_header) (sticky headers for slivers), [gap](https://pub.dev/packages/gap) (space between widgets).
+You may also like my other packages: [in_motion](https://pub.dev/packages/in_motion) (automatic layout animations), [flutter_slidable](https://pub.dev/packages/flutter_slidable) (swipe actions for list items), [flutter_staggered_grid_view](https://pub.dev/packages/flutter_staggered_grid_view) (masonry, quilted and other grids), [flutter_sticky_header](https://pub.dev/packages/flutter_sticky_header) (sticky headers for slivers), [gap](https://pub.dev/packages/gap) (space between widgets).
 
 ## Contributing
 
