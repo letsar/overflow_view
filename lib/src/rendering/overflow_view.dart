@@ -6,6 +6,7 @@ import 'package:value_layout_builder/value_layout_builder.dart';
 
 /// Parent data for use with [RenderOverflowView].
 class OverflowViewParentData extends ContainerBoxParentData<RenderBox> {
+  /// Whether the child is hidden, or null if it's not known yet.
   bool? offstage;
 }
 
@@ -112,8 +113,9 @@ class RenderOverflowView extends RenderBox
   bool _isHorizontal;
   @override
   void setupParentData(RenderBox child) {
-    if (child.parentData is! OverflowViewParentData)
+    if (child.parentData is! OverflowViewParentData) {
       child.parentData = OverflowViewParentData();
+    }
   }
 
   double _getCrossSize(RenderBox child) {
@@ -243,6 +245,13 @@ class RenderOverflowView extends RenderBox
         BoxValueConstraints<int>(value: 0, constraints: childConstraints),
       );
     }
+
+    // From there, all the other children are known to be hidden.
+    visitChildren((child) {
+      final OverflowViewParentData childParentData =
+          child.parentData as OverflowViewParentData;
+      childParentData.offstage ??= true;
+    });
 
     // By default we center all children in the cross-axis of their run.
     // We also compute the bounds of the children, because with negative
