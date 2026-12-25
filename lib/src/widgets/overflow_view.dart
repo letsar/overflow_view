@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:overflow_view/src/rendering/overflow_view.dart';
 import 'package:value_layout_builder/value_layout_builder.dart';
 
@@ -99,11 +100,13 @@ class OverflowView extends MultiChildRenderObjectWidget {
         super(
           key: key,
           children: [
-            ...children,
-            ValueLayoutBuilder<int>(
-              builder: (context, constraints) {
-                return builder(context, constraints.value);
-              },
+            for (final Widget child in children) _Child(child: child),
+            _Child(
+              child: ValueLayoutBuilder<int>(
+                builder: (context, constraints) {
+                  return builder(context, constraints.value);
+                },
+              ),
             ),
           ],
         );
@@ -194,5 +197,61 @@ class _OverflowViewElement extends MultiChildRenderObjectElement {
         visitor(element);
       }
     });
+  }
+}
+
+/// Keeps the focus out of a child of an [OverflowView] while it is not
+/// displayed.
+class _Child extends StatefulWidget {
+  _Child({required this.child}) : super(key: _keyOf(child));
+
+  final Widget child;
+
+  /// The children are still matched by their own keys when they are reordered.
+  static Key? _keyOf(Widget child) {
+    final Key? key = child.key;
+    return key == null ? null : ValueKey<Key>(key);
+  }
+
+  @override
+  State<_Child> createState() => _ChildState();
+}
+
+class _ChildState extends State<_Child> {
+  final _ChildFocusNode _focusNode = _ChildFocusNode();
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus.withExternalFocusNode(
+      focusNode: _focusNode,
+      includeSemantics: false,
+      child: widget.child,
+    );
+  }
+}
+
+/// Which children are displayed is only known after the layout, so this node
+/// looks at it when it is asked for, rather than being told by a widget.
+class _ChildFocusNode extends FocusNode {
+  _ChildFocusNode()
+      : super(
+          debugLabel: 'OverflowView child',
+          canRequestFocus: false,
+          skipTraversal: true,
+        );
+
+  @override
+  bool get descendantsAreFocusable {
+    final RenderObject? renderObject = context?.findRenderObject();
+    final ParentData? parentData = renderObject?.parentData;
+    final bool isOffstage =
+        parentData is OverflowViewParentData && parentData.offstage == true;
+    return !isOffstage && super.descendantsAreFocusable;
   }
 }

@@ -1,3 +1,10 @@
+## 0.8.1
+### Fixed
+* Moving the focus with the keyboard no longer throws when some focusable children are hidden, and no longer goes to children which are not displayed.
+
+### Changed
+* The package no longer imports the deprecated `package:flutter/material.dart`.
+
 ## 0.8.0
 ### Added
 * `maxCount` property, which can be used to force the overflow indicator to appear once a number of items is reached, even if sufficient space remains for more (https://github.com/letsar/overflow_view/pull/15).
