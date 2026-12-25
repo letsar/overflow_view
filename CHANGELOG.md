@@ -1,3 +1,8 @@
+## 0.9.0
+### Added
+* Intrinsic sizes: an `OverflowView` can be used inside an `IntrinsicHeight` or an `IntrinsicWidth`, where it had a size of 0 before. With `OverflowView.flexible`, they do not take the overflow indicator into account, because its size is only known once it is built.
+* Dry layout: an `OverflowView` can be used inside widgets which need the size of their children before the layout. `OverflowView.flexible` only supports it when all its children are displayed.
+
 ## 0.8.1
 ### Fixed
 * Moving the focus with the keyboard no longer throws when some focusable children are hidden, and no longer goes to children which are not displayed.

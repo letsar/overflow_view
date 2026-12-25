@@ -136,6 +136,175 @@ class RenderOverflowView extends RenderBox
     }
   }
 
+  @override
+  double computeMinIntrinsicWidth(double height) {
+    return _isHorizontal
+        ? _computeMinIntrinsicMainExtent(
+            (RenderBox child) => child.getMinIntrinsicWidth(height),
+          )
+        : _computeSize(BoxConstraints(maxHeight: height)).width;
+  }
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    return _isHorizontal
+        ? _computeMaxIntrinsicMainExtent(
+            (RenderBox child) => child.getMaxIntrinsicWidth(height),
+          )
+        : _computeSize(BoxConstraints(maxHeight: height)).width;
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) {
+    return _isHorizontal
+        ? _computeSize(BoxConstraints(maxWidth: width)).height
+        : _computeMinIntrinsicMainExtent(
+            (RenderBox child) => child.getMinIntrinsicHeight(width),
+          );
+  }
+
+  @override
+  double computeMaxIntrinsicHeight(double width) {
+    return _isHorizontal
+        ? _computeSize(BoxConstraints(maxWidth: width)).height
+        : _computeMaxIntrinsicMainExtent(
+            (RenderBox child) => child.getMaxIntrinsicHeight(width),
+          );
+  }
+
+  /// The main axis extent of the largest child which can be displayed.
+  double _computeMinIntrinsicMainExtent(double Function(RenderBox) extentOf) {
+    double result = 0;
+    int count = 0;
+    RenderBox child = firstChild!;
+    while (child != lastChild && count != maxCount) {
+      result = math.max(result, extentOf(child));
+      if (layoutBehavior == OverflowViewLayoutBehavior.fixed) {
+        // All the others have the same size.
+        break;
+      }
+      count++;
+      child = childAfter(child)!;
+    }
+    return result;
+  }
+
+  /// The main axis extent of all the children which can be displayed, in a
+  /// single run.
+  double _computeMaxIntrinsicMainExtent(double Function(RenderBox) extentOf) {
+    final int total = childCount - 1;
+    final int count = math.min(total, maxCount ?? total);
+    if (count == 0) {
+      return 0;
+    }
+
+    if (layoutBehavior == OverflowViewLayoutBehavior.fixed) {
+      // The overflow indicator has the same size as the children.
+      final int itemCount = count < total ? count + 1 : count;
+      return math.max(
+        0,
+        itemCount * extentOf(firstChild!) + (itemCount - 1) * spacing,
+      );
+    }
+
+    double result = (count - 1) * spacing;
+    RenderBox child = firstChild!;
+    for (int i = 0; i < count; i++) {
+      result += extentOf(child);
+      child = childAfter(child)!;
+    }
+    return math.max(0, result);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    bool isKnown = true;
+    final Size result = _computeSize(
+      constraints,
+      onUnknownIndicator: () => isKnown = false,
+    );
+    assert(
+      isKnown ||
+          debugCannotComputeDryLayout(
+            reason: 'The size of the overflow indicator is only known once it '
+                'is built, which only happens during the layout.',
+          ),
+    );
+    return isKnown ? result : Size.zero;
+  }
+
+  /// Computes the size of this render object without laying out its children.
+  ///
+  /// The overflow indicator can only be built during the layout. When it is
+  /// displayed and does not have the size of the other children,
+  /// [onUnknownIndicator] is called, and the result ignores it.
+  Size _computeSize(
+    BoxConstraints constraints, {
+    VoidCallback? onUnknownIndicator,
+  }) {
+    final bool isFixed = layoutBehavior == OverflowViewLayoutBehavior.fixed;
+    final _Runs runs = _Runs(
+      maxExtent: _isHorizontal ? constraints.maxWidth : constraints.maxHeight,
+      spacing: spacing,
+      maxRuns: maxRuns,
+    );
+    final BoxConstraints childConstraints = isFixed
+        ? constraints.loosen()
+        : _isHorizontal
+            ? BoxConstraints(maxHeight: constraints.maxHeight)
+            : BoxConstraints(maxWidth: constraints.maxWidth);
+    // The main axis offsets and the cross axis extents of the displayed items.
+    final List<double> mainOffsets = <double>[];
+    final List<double> crossExtents = <double>[];
+    double mainExtentOf(Size size) => _isHorizontal ? size.width : size.height;
+    double crossExtentOf(Size size) => _isHorizontal ? size.height : size.width;
+
+    Size? fixedSize;
+    RenderBox child = firstChild!;
+    while (child != lastChild && mainOffsets.length != maxCount) {
+      final Size childSize = fixedSize ?? child.getDryLayout(childConstraints);
+      if (isFixed) {
+        fixedSize = childSize;
+      }
+      final double? mainOffset = runs.add(mainExtentOf(childSize));
+      if (mainOffset == null) {
+        break;
+      }
+      mainOffsets.add(mainOffset);
+      crossExtents.add(crossExtentOf(childSize));
+      child = childAfter(child)!;
+    }
+
+    if (child != lastChild) {
+      if (fixedSize == null) {
+        onUnknownIndicator?.call();
+      } else {
+        // The last children are hidden until there is room for the indicator.
+        final double indicatorExtent = mainExtentOf(fixedSize);
+        double? mainOffset = runs.add(indicatorExtent);
+        while (mainOffset == null && !runs.isLastRunEmpty) {
+          runs.removeLast(mainOffsets.removeLast());
+          crossExtents.removeLast();
+          mainOffset = runs.add(indicatorExtent);
+        }
+        if (mainOffset == null) {
+          runs.forceAdd(indicatorExtent);
+        }
+        crossExtents.add(crossExtentOf(fixedSize));
+      }
+    }
+
+    double crossExtent = -runSpacing;
+    int runStart = 0;
+    for (final int runChildCount in runs.childCounts) {
+      final int runEnd = runStart + runChildCount;
+      crossExtent += runSpacing +
+          crossExtents.sublist(runStart, runEnd).fold<double>(0, math.max);
+      runStart = runEnd;
+    }
+    return constraints.constrain(_getSize(runs.extent, crossExtent));
+  }
+
   bool _hasOverflow = false;
 
   @override
